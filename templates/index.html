@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Insight Engine</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap');
+
+:root {
+  --bg: #08080e;
+  --surface: #10101a;
+  --surface2: #16162200;
+  --card: #13131f;
+  --border: #23233a;
+  --border2: #2e2e48;
+  --accent: #7b68ee;
+  --accent-glow: rgba(123,104,238,0.25);
+  --accent2: #e8634a;
+  --accent3: #3dd9a4;
+  --text: #e2e2ee;
+  --muted: #5a5a78;
+  --muted2: #8888aa;
+  --success: #3dd9a4;
+  --warning: #f7c44a;
+  --danger: #e8634a;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% -10%, rgba(123,104,238,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 110%, rgba(232,99,74,0.06) 0%, transparent 60%);
+  pointer-events: none; z-index: 0;
+}
+
+/* ── Layout ── */
+.layout { display: flex; min-height: 100vh; position: relative; z-index: 1; }
+
+.sidebar {
+  width: 240px; flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 28px 0;
+  position: sticky; top: 0; height: 100vh;
+  overflow-y: auto;
+  display: flex; flex-direction: column;
+}
+
+.main { flex: 1; padding: 40px 48px; max-width: 860px; }
+
+/* ── Sidebar ── */
+.logo {
+  padding: 0 20px 28px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+.logo-mark {
+  font-family: 'Syne', sans-serif;
+  font-size: 18px; font-weight: 800;
+  letter-spacing: -0.03em;
+  background: linear-gradient(120deg, var(--accent), var(--accent3));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.logo-sub {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px; color: var(--muted);
+  letter-spacing: 0.12em; text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.nav-section { padding: 0 12px; margin-bottom: 24px; }
+.nav-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.12em;
+  padding: 0 8px; margin-bottom: 8px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: 8px;
+  cursor: pointer; color: var(--muted2);
+  font-size: 13px; font-weight: 500;
+  transition: all 0.15s; margin-bottom: 2px;
+  border: 1px solid transparent;
+}
+.nav-item:hover { background: rgba(123,104,238,0.06); color: var(--text); }
+.nav-item.active {
+  background: rgba(123,104,238,0.12);
+  color: var(--accent); border-color: rgba(123,104,238,0.2);
+}
+.nav-icon { font-size: 15px; width: 20px; text-align: center; }
+
+.sidebar-reports { margin-top: auto; padding: 0 12px; }
+.saved-report-item {
+  padding: 8px 12px; border-radius: 6px;
+  font-size: 11px; font-family: 'DM Mono', monospace;
+  color: var(--muted); cursor: pointer;
+  transition: all 0.15s; margin-bottom: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.saved-report-item:hover { background: var(--card); color: var(--accent3); }
+
+/* ── Views ── */
+.view { display: none; }
+.view.active { display: block; }
+
+/* ── Page header ── */
+.page-header { margin-bottom: 36px; }
+.page-tag {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px; color: var(--accent);
+  text-transform: uppercase; letter-spacing: 0.15em;
+  margin-bottom: 8px;
+}
+.page-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 28px; font-weight: 800;
+  letter-spacing: -0.03em; line-height: 1.1;
+}
+.page-desc { color: var(--muted2); margin-top: 8px; font-size: 13px; max-width: 520px; }
+
+/* ── Section cards ── */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px; padding: 24px;
+  margin-bottom: 20px;
+}
+.card-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 13px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--accent); margin-bottom: 16px;
+  display: flex; align-items: center; gap: 8px;
+}
+
+/* ── Form elements ── */
+label.field-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.1em;
+  display: block; margin-bottom: 6px;
+}
+
+input[type=text], input[type=password], textarea, select {
+  width: 100%;
+  background: #0c0c16;
+  border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px;
+  color: var(--text);
+  font-family: 'DM Mono', monospace; font-size: 12px;
+  outline: none; transition: border-color 0.2s;
+  -webkit-appearance: none;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+input::placeholder, textarea::placeholder { color: var(--muted); }
+select option { background: #1a1a2e; }
+
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field-group { display: flex; flex-direction: column; }
+
+/* ── API Key row ── */
+.apikey-row {
+  display: flex; gap: 12px; align-items: flex-end;
+}
+.apikey-row .field-group { flex: 1; }
+.key-status {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px; padding: 10px 14px;
+  border-radius: 8px; border: 1px solid var(--border);
+  white-space: nowrap; display: flex; align-items: center; gap: 6px;
+}
+.key-status.set { color: var(--success); border-color: rgba(61,217,164,0.2); background: rgba(61,217,164,0.05); }
+.key-status.unset { color: var(--muted); }
+
+/* ── Video cards ── */
+.videos-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 14px;
+}
+.btn-ghost {
+  display: flex; align-items: center; gap: 6px;
+  background: transparent; border: 1px dashed var(--border2);
+  color: var(--muted2); padding: 8px 14px; border-radius: 8px;
+  cursor: pointer; font-size: 12px; font-family: 'DM Sans', sans-serif;
+  transition: all 0.15s;
+}
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+.video-card {
+  background: #0e0e1a;
+  border: 1px solid var(--border);
+  border-radius: 12px; padding: 18px;
+  margin-bottom: 12px;
+  animation: fadeIn 0.25s ease;
+}
+@keyframes fadeIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+
+.vc-header {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+}
+.vc-num {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px; color: var(--muted);
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 4px; padding: 2px 7px;
+}
+.platform-tag {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px; padding: 2px 8px;
+  border-radius: 4px; letter-spacing: 0.04em;
+}
+.pt-youtube { background: rgba(255,80,80,0.12); color: #ff8888; border: 1px solid rgba(255,80,80,0.2); }
+.pt-instagram { background: rgba(232,99,74,0.12); color: var(--accent2); border: 1px solid rgba(232,99,74,0.2); }
+.pt-other { background: rgba(61,217,164,0.1); color: var(--accent3); border: 1px solid rgba(61,217,164,0.2); }
+.pt-detect { background: rgba(90,90,120,0.2); color: var(--muted2); border: 1px solid var(--border); }
+
+.vc-fetch-status {
+  margin-left: auto;
+  font-family: 'DM Mono', monospace; font-size: 10px;
+}
+.status-idle { color: var(--muted); }
+.status-loading { color: var(--warning); }
+.status-ok { color: var(--success); }
+.status-err { color: var(--danger); }
+
+.btn-remove-vc {
+  background: none; border: none; color: var(--muted);
+  cursor: pointer; font-size: 16px; line-height: 1;
+  transition: color 0.15s; padding: 2px 4px;
+}
+.btn-remove-vc:hover { color: var(--danger); }
+
+.yt-hint {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--accent3);
+  font-family: 'DM Mono', monospace;
+  margin-top: 6px;
+}
+
+.caption-area {
+  min-height: 70px; resize: vertical; font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ── Analysis options ── */
+.options-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+}
+.opt-toggle {
+  display: flex; align-items: center; gap: 10px;
+  background: #0c0c16; border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px 14px;
+  cursor: pointer; transition: all 0.15s; user-select: none;
+}
+.opt-toggle:hover { border-color: var(--border2); }
+.opt-toggle.on { border-color: rgba(123,104,238,0.4); background: rgba(123,104,238,0.07); }
+.opt-dot {
+  width: 13px; height: 13px; border-radius: 50%;
+  border: 2px solid var(--border2); transition: all 0.15s; flex-shrink: 0;
+}
+.opt-toggle.on .opt-dot { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
+.opt-label { font-size: 12px; font-weight: 500; }
+.opt-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+/* ── Run bar ── */
+.run-bar {
+  display: flex; align-items: center;
+  gap: 16px; margin: 8px 0 28px;
+}
+.btn-run {
+  display: flex; align-items: center; gap: 10px;
+  background: linear-gradient(135deg, var(--accent) 0%, #5a48d0 100%);
+  color: #fff; border: none;
+  padding: 13px 30px; border-radius: 10px;
+  font-size: 14px; font-family: 'Syne', sans-serif; font-weight: 700;
+  cursor: pointer; transition: all 0.2s; letter-spacing: 0.02em;
+}
+.btn-run:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(123,104,238,0.45); }
+.btn-run:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+.btn-run .spinner { display: none; width: 15px; height: 15px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; }
+.btn-run.loading .spinner { display: block; }
+.btn-run.loading .btn-run-label::after { content: '...'; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.run-info { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+/* ── Progress log ── */
+.progress-panel {
+  border: 1px solid var(--border); border-radius: 12px;
+  background: #0a0a14; padding: 18px; margin-bottom: 20px;
+  display: none;
+}
+.progress-panel.visible { display: block; }
+.progress-title { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.1em; }
+.log-lines { font-family: 'DM Mono', monospace; font-size: 12px; line-height: 1.9; max-height: 180px; overflow-y: auto; }
+.log-line { display: flex; gap: 10px; align-items: flex-start; }
+.log-line .ll-icon { flex-shrink: 0; }
+.log-line.ll-done { color: var(--success); }
+.log-line.ll-work { color: var(--warning); }
+.log-line.ll-err { color: var(--danger); }
+.log-line.ll-info { color: var(--muted2); }
+
+/* ── Results ── */
+.results-panel { display: none; }
+.results-panel.visible { display: block; }
+
+.results-toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 20px;
+}
+.results-meta {
+  font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted);
+}
+.btn-copy, .btn-download {
+  display: flex; align-items: center; gap: 6px;
+  background: transparent; border: 1px solid var(--border2);
+  color: var(--muted2); padding: 7px 14px; border-radius: 7px;
+  cursor: pointer; font-size: 12px; transition: all 0.15s;
+  font-family: 'DM Sans', sans-serif;
+}
+.btn-copy:hover { border-color: var(--accent3); color: var(--accent3); }
+.btn-download:hover { border-color: var(--accent); color: var(--accent); }
+.results-actions { display: flex; gap: 8px; }
+
+.results-content {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 14px; padding: 32px;
+  max-height: 72vh; overflow-y: auto;
+  font-size: 14px; line-height: 1.75;
+}
+
+/* Markdown rendering */
+.results-content h1 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--text); margin: 28px 0 14px; letter-spacing: -0.02em; }
+.results-content h2 { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; color: var(--accent); margin: 28px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.results-content h3 { font-size: 14px; font-weight: 600; color: var(--accent3); margin: 20px 0 8px; }
+.results-content p { margin-bottom: 12px; color: var(--muted2); }
+.results-content strong { color: var(--text); font-weight: 600; }
+.results-content em { color: var(--muted2); font-style: italic; }
+.results-content ul, .results-content ol { margin: 10px 0 14px 20px; }
+.results-content li { margin-bottom: 6px; color: var(--muted2); }
+.results-content li strong { color: var(--text); }
+.results-content code { font-family: 'DM Mono', monospace; font-size: 12px; background: rgba(123,104,238,0.1); color: var(--accent); padding: 1px 6px; border-radius: 4px; }
+.results-content hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+.results-content blockquote { border-left: 3px solid var(--accent); padding-left: 16px; color: var(--muted2); font-style: italic; margin: 12px 0; }
+
+/* ── Saved reports view ── */
+.report-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin-top: 20px; }
+.report-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 18px; cursor: pointer; transition: all 0.15s;
+}
+.report-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.rc-date { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); margin-bottom: 6px; }
+.rc-name { font-size: 13px; font-weight: 500; color: var(--text); }
+.rc-open { font-size: 11px; color: var(--accent); margin-top: 8px; }
+
+/* ── Toasts ── */
+.toast-wrap { position: fixed; bottom: 24px; right: 24px; z-index: 999; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px 18px;
+  font-size: 12px; font-family: 'DM Mono', monospace;
+  animation: toastIn 0.2s ease; min-width: 200px;
+  display: flex; align-items: center; gap: 8px;
+}
+.toast.ok { border-color: rgba(61,217,164,0.3); color: var(--success); }
+.toast.err { border-color: rgba(232,99,74,0.3); color: var(--danger); }
+@keyframes toastIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">Insight Engine</div>
+      <div class="logo-sub">Video Intelligence</div>
+    </div>
+
+    <nav class="nav-section">
+      <div class="nav-label">Pipeline</div>
+      <div class="nav-item active" onclick="showView('pipeline')">
+        <span class="nav-icon">⚡</span> New Analysis
+      </div>
+      <div class="nav-item" onclick="showView('reports')">
+        <span class="nav-icon">📋</span> Saved Reports
+      </div>
+    </nav>
+
+    <nav class="nav-section">
+      <div class="nav-label">Help</div>
+      <div class="nav-item" onclick="showView('setup')">
+        <span class="nav-icon">🔧</span> Setup Guide
+      </div>
+    </nav>
+
+    <div class="sidebar-reports" id="recentReportsList" style="margin-top:auto; padding-top:16px; border-top:1px solid var(--border);">
+      <div class="nav-label" style="padding:0 8px; margin-bottom:8px;">Recent</div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- ═══ PIPELINE VIEW ═══ -->
+    <div class="view active" id="view-pipeline">
+      <div class="page-header">
+        <div class="page-tag">▸ Analysis Pipeline</div>
+        <div class="page-title">Extract & Synthesize</div>
+        <div class="page-desc">Paste your saved video links. The engine fetches transcripts, extracts insights, and synthesizes the best methods across all videos.</div>
+      </div>
+
+      <!-- API Key -->
+      <div class="card">
+        <div class="card-title">🔑 Anthropic API Key</div>
+        <div class="apikey-row">
+          <div class="field-group">
+            <label class="field-label">API Key (saved in .env, or enter here)</label>
+            <input type="password" id="apiKeyInput" placeholder="sk-ant-..." oninput="checkKey()">
+          </div>
+          <div class="key-status unset" id="keyStatus">○ Not set</div>
+        </div>
+        <div style="margin-top:8px; font-size:11px; color:var(--muted); font-family:'DM Mono',monospace;">
+          Get yours at console.anthropic.com — add to .env to skip entering it each time
+        </div>
+      </div>
+
+      <!-- Topic -->
+      <div class="card">
+        <div class="card-title">🎯 Topic / Theme</div>
+        <div class="field-group">
+          <label class="field-label">What are these videos about?</label>
+          <input type="text" id="topicInput" placeholder="e.g. morning routine for productivity, dealing with anxiety, dopamine detox..." value="self improvement">
+        </div>
+      </div>
+
+      <!-- Videos -->
+      <div class="card">
+        <div class="card-title">
+          <span>📹 Videos</span>
+        </div>
+        <div class="videos-header">
+          <span style="font-size:12px; color:var(--muted);">Add up to 10 videos per analysis run</span>
+          <button class="btn-ghost" onclick="addVideoCard()">+ Add Video</button>
+        </div>
+        <div id="videoList"></div>
+      </div>
+
+      <!-- Analysis Options -->
+      <div class="card">
+        <div class="card-title">⚙️ Analysis Options</div>
+        <div class="options-grid">
+          <div class="opt-toggle on" id="opt-per_video" onclick="toggleOpt(this, 'per_video')">
+            <div class="opt-dot"></div>
+            <div>
+              <div class="opt-label">Per-Video Breakdown</div>
+              <div class="opt-sub">Core message + methods per video</div>
+            </div>
+          </div>
+          <div class="opt-toggle on" id="opt-comparison" onclick="toggleOpt(this, 'comparison')">
+            <div class="opt-dot"></div>
+            <div>
+              <div class="opt-label">Cross-Video Comparison</div>
+              <div class="opt-sub">Agreements, conflicts, consensus</div>
+            </div>
+          </div>
+          <div class="opt-toggle on" id="opt-synthesis" onclick="toggleOpt(this, 'synthesis')">
+            <div class="opt-dot"></div>
+            <div>
+              <div class="opt-label">Best-Of Synthesis</div>
+              <div class="opt-sub">Ranked actionable methods</div>
+            </div>
+          </div>
+          <div class="opt-toggle on" id="opt-research" onclick="toggleOpt(this, 'research')">
+            <div class="opt-dot"></div>
+            <div>
+              <div class="opt-label">AI Research Augmentation</div>
+              <div class="opt-sub">Validate + fill knowledge gaps</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Run -->
+      <div class="run-bar">
+        <button class="btn-run" id="runBtn" onclick="runPipeline()">
+          <div class="spinner"></div>
+          <span class="btn-run-label">Run Analysis</span>
+        </button>
+        <div class="run-info" id="runInfo">Ready — add videos above</div>
+      </div>
+
+      <!-- Progress -->
+      <div class="progress-panel" id="progressPanel">
+        <div class="progress-title">Pipeline Log</div>
+        <div class="log-lines" id="logLines"></div>
+      </div>
+
+      <!-- Results -->
+      <div class="results-panel" id="resultsPanel">
+        <div class="results-toolbar">
+          <div class="results-meta" id="resultsMeta"></div>
+          <div class="results-actions">
+            <button class="btn-copy" onclick="copyResults()">⎘ Copy</button>
+            <button class="btn-download" onclick="downloadResults()">↓ Download .md</button>
+          </div>
+        </div>
+        <div class="results-content" id="resultsContent"></div>
+      </div>
+    </div>
+
+    <!-- ═══ REPORTS VIEW ═══ -->
+    <div class="view" id="view-reports">
+      <div class="page-header">
+        <div class="page-tag">▸ Saved Reports</div>
+        <div class="page-title">Report Archive</div>
+        <div class="page-desc">All previously generated analyses, saved as Markdown files in the <code>outputs/</code> folder.</div>
+      </div>
+      <div id="reportGrid" class="report-grid">
+        <div style="color:var(--muted); font-size:13px; font-family:'DM Mono',monospace;">Loading...</div>
+      </div>
+    </div>
+
+    <!-- ═══ SETUP VIEW ═══ -->
+    <div class="view" id="view-setup">
+      <div class="page-header">
+        <div class="page-tag">▸ Setup Guide</div>
+        <div class="page-title">Windows Setup</div>
+        <div class="page-desc">Everything you need to get this running on your Windows desktop in under 10 minutes.</div>
+      </div>
+      <div class="card" style="font-family:'DM Mono',monospace; font-size:12px; line-height:2;">
+        <div class="card-title">Step 1 — Install Python</div>
+        <p style="color:var(--muted2);">Go to <strong style="color:var(--accent3)">python.org/downloads</strong> → Download Python 3.11+<br>
+        During install, check <strong style="color:var(--text)">"Add Python to PATH"</strong> — this is important!</p>
+      </div>
+      <div class="card" style="font-family:'DM Mono',monospace; font-size:12px; line-height:2;">
+        <div class="card-title">Step 2 — Install Dependencies</div>
+        <p style="color:var(--muted2);">Open <strong style="color:var(--text)">Command Prompt</strong> (search "cmd" in Start menu)<br>
+        Navigate to the insight-engine folder:</p>
+        <div style="background:#0a0a14; border:1px solid var(--border); border-radius:8px; padding:12px 16px; margin:10px 0; color:var(--accent3);">
+          cd C:\path\to\insight-engine<br>
+          pip install -r requirements.txt
+        </div>
+      </div>
+      <div class="card" style="font-family:'DM Mono',monospace; font-size:12px; line-height:2;">
+        <div class="card-title">Step 3 — Add Your Anthropic API Key</div>
+        <p style="color:var(--muted2);">Copy <strong style="color:var(--text)">.env.example</strong> → rename it to <strong style="color:var(--text)">.env</strong><br>
+        Open it in Notepad and fill in your API key:</p>
+        <div style="background:#0a0a14; border:1px solid var(--border); border-radius:8px; padding:12px 16px; margin:10px 0; color:var(--accent);">
+          ANTHROPIC_API_KEY=sk-ant-your-key-here
+        </div>
+        <p style="color:var(--muted2);">Get your key at: <strong style="color:var(--accent3)">console.anthropic.com</strong></p>
+      </div>
+      <div class="card" style="font-family:'DM Mono',monospace; font-size:12px; line-height:2;">
+        <div class="card-title">Step 4 — Instagram Login (One Time)</div>
+        <p style="color:var(--muted2);">To fetch Instagram captions, run this once from the insight-engine folder:</p>
+        <div style="background:#0a0a14; border:1px solid var(--border); border-radius:8px; padding:12px 16px; margin:10px 0; color:var(--accent3);">
+          python instagram_login.py
+        </div>
+        <p style="color:var(--muted2);">Enter your burner account credentials. Your password is <strong style="color:var(--text)">not stored</strong> — only a session token is saved locally. This step is optional — you can still paste captions manually.</p>
+      </div>
+      <div class="card" style="font-family:'DM Mono',monospace; font-size:12px; line-height:2;">
+        <div class="card-title">Step 5 — Run the App</div>
+        <p style="color:var(--muted2);">Every time you want to use it:</p>
+        <div style="background:#0a0a14; border:1px solid var(--border); border-radius:8px; padding:12px 16px; margin:10px 0; color:var(--accent3);">
+          python app.py
+        </div>
+        <p style="color:var(--muted2);">Then open your browser to: <strong style="color:var(--accent)">http://localhost:5000</strong></p>
+        <p style="color:var(--muted); margin-top:8px;">Tip: Create a .bat file with these two lines so you can double-click to launch:<br>
+        <span style="color:var(--accent)">cd C:\path\to\insight-engine<br>python app.py</span></p>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Toasts -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+// ── Simple Markdown renderer ──
+function renderMd(md) {
+  if (!md) return '';
+  let html = md
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    // Headers
+    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+    .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+    .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+    // Bold / italic
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    // Code
+    .replace(/`(.+?)`/g, '<code>$1</code>')
+    // Horizontal rule
+    .replace(/^---$/gm, '<hr>')
+    // Blockquote
+    .replace(/^&gt; (.+)$/gm, '<blockquote>$1</blockquote>')
+    // Bullet list
+    .replace(/^\s*[-*] (.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>.*<\/li>\n?)+/gs, m => `<ul>${m}</ul>`)
+    // Numbered list
+    .replace(/^\d+\. (.+)$/gm, '<li>$1</li>')
+    // Paragraphs (double newline)
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/\n/g, '<br>');
+  return `<p>${html}</p>`;
+}
+
+// ── Navigation ──
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (name === 'reports') loadReports();
+}
+
+// ── Video cards ──
+let videoCount = 0;
+const options = { per_video: true, comparison: true, synthesis: true, research: true };
+
+function detectPlatform(url) {
+  if (/youtube\.com|youtu\.be/.test(url)) return 'youtube';
+  if (/instagram\.com/.test(url)) return 'instagram';
+  return 'other';
+}
+
+function addVideoCard(prefillUrl = '') {
+  videoCount++;
+  const id = videoCount;
+  const div = document.createElement('div');
+  div.className = 'video-card';
+  div.id = 'vc-' + id;
+  div.innerHTML = `
+    <div class="vc-header">
+      <span class="vc-num">#${id}</span>
+      <span class="platform-tag pt-detect" id="ptag-${id}">auto-detect</span>
+      <span class="vc-fetch-status status-idle" id="vstatus-${id}">○ not fetched</span>
+      <button class="btn-remove-vc" onclick="removeCard(${id})" title="Remove">×</button>
+    </div>
+    <div class="field-group" style="margin-bottom:12px;">
+      <label class="field-label">Video URL</label>
+      <input type="text" id="vurl-${id}" placeholder="https://youtube.com/shorts/... or https://instagram.com/reel/..."
+        value="${prefillUrl}" oninput="onUrlChange(${id})" onblur="fetchSingle(${id})">
+    </div>
+    <div id="vcaption-wrap-${id}" style="display:none;">
+      <div class="field-group">
+        <label class="field-label">Caption / Subtitles (paste from Instagram or burnt-in text)</label>
+        <textarea class="caption-area" id="vcap-${id}" placeholder="Paste the post caption or any subtitles/text from the video here..."></textarea>
+      </div>
+    </div>
+    <div id="yt-hint-${id}" style="display:none;" class="yt-hint">
+      ⚡ YouTube detected — transcript will be fetched automatically
+    </div>
+    <div id="vresult-${id}" style="display:none; margin-top:10px; font-size:11px; font-family:'DM Mono',monospace;"></div>
+  `;
+  document.getElementById('videoList').appendChild(div);
+  if (prefillUrl) { onUrlChange(id); fetchSingle(id); }
+  updateRunInfo();
+}
+
+function removeCard(id) {
+  const el = document.getElementById('vc-' + id);
+  if (el) el.remove();
+  updateRunInfo();
+}
+
+function onUrlChange(id) {
+  const url = document.getElementById('vurl-' + id).value.trim();
+  const platform = detectPlatform(url);
+  const ptag = document.getElementById('ptag-' + id);
+  const ytHint = document.getElementById('yt-hint-' + id);
+  const capWrap = document.getElementById('vcaption-wrap-' + id);
+
+  ptag.className = 'platform-tag pt-' + (platform === 'other' ? 'other' : platform);
+  ptag.textContent = platform === 'other' ? 'other/manual' : platform;
+
+  ytHint.style.display = platform === 'youtube' ? 'flex' : 'none';
+  capWrap.style.display = platform === 'instagram' || platform === 'other' ? 'block' : 'none';
+  updateRunInfo();
+}
+
+async function fetchSingle(id) {
+  const url = document.getElementById('vurl-' + id).value.trim();
+  if (!url) return;
+  const platform = detectPlatform(url);
+  if (platform !== 'youtube') return; // Only auto-fetch YouTube
+
+  const statusEl = document.getElementById('vstatus-' + id);
+  statusEl.className = 'vc-fetch-status status-loading';
+  statusEl.textContent = '⟳ fetching...';
+
+  try {
+    const res = await fetch('/api/fetch-transcript', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ url, platform, manual_caption: '' })
+    });
+    const data = await res.json();
+
+    const resultEl = document.getElementById('vresult-' + id);
+    if (data.error) {
+      statusEl.className = 'vc-fetch-status status-err';
+      statusEl.textContent = '✗ fetch failed';
+      resultEl.style.display = 'block';
+      resultEl.style.color = 'var(--danger)';
+      resultEl.textContent = 'Error: ' + data.error + ' — You can still paste content manually.';
+      document.getElementById('vcaption-wrap-' + id).style.display = 'block';
+    } else {
+      const hasContent = data.transcript || data.caption;
+      if (hasContent) {
+        statusEl.className = 'vc-fetch-status status-ok';
+        const wordCount = ((data.transcript || '') + ' ' + (data.caption || '')).split(/\s+/).filter(Boolean).length;
+        statusEl.textContent = '✓ ' + wordCount + ' words';
+        resultEl.style.display = 'block';
+        resultEl.style.color = 'var(--success)';
+        resultEl.textContent = (data.title ? data.title : 'Transcript fetched') + ' — ready for analysis.';
+      } else {
+        statusEl.className = 'vc-fetch-status status-err';
+        statusEl.textContent = '○ no transcript';
+        resultEl.style.display = 'block';
+        resultEl.style.color = 'var(--warning)';
+        resultEl.textContent = 'No captions found on YouTube for this video. Paste content manually below.';
+        document.getElementById('vcaption-wrap-' + id).style.display = 'block';
+      }
+    }
+    // Store fetched data on element
+    document.getElementById('vc-' + id).dataset.fetched = JSON.stringify(data);
+  } catch (e) {
+    statusEl.className = 'vc-fetch-status status-err';
+    statusEl.textContent = '✗ error';
+  }
+}
+
+function updateRunInfo() {
+  const cards = document.querySelectorAll('.video-card');
+  const infoEl = document.getElementById('runInfo');
+  infoEl.textContent = cards.length === 0
+    ? 'Add at least 1 video to run analysis'
+    : `${cards.length} video${cards.length > 1 ? 's' : ''} queued — click Run Analysis`;
+}
+
+// ── Options toggle ──
+function toggleOpt(el, key) {
+  el.classList.toggle('on');
+  options[key] = el.classList.contains('on');
+}
+
+// ── API Key check ──
+function checkKey() {
+  const val = document.getElementById('apiKeyInput').value.trim();
+  const statusEl = document.getElementById('keyStatus');
+  if (val.startsWith('sk-ant-') && val.length > 20) {
+    statusEl.className = 'key-status set';
+    statusEl.textContent = '✓ Key set';
+  } else if (val) {
+    statusEl.className = 'key-status unset';
+    statusEl.textContent = '? Check format';
+  } else {
+    statusEl.className = 'key-status unset';
+    statusEl.textContent = '○ Will use .env';
+  }
+}
+
+// ── Main pipeline run ──
+let lastResults = '';
+
+async function runPipeline() {
+  const cards = document.querySelectorAll('.video-card');
+  if (cards.length === 0) { toast('Add at least one video first', 'err'); return; }
+
+  const apiKey = document.getElementById('apiKeyInput').value.trim();
+  const topic = document.getElementById('topicInput').value.trim() || 'self improvement';
+
+  // Build video data array
+  const videos = [];
+  for (const card of cards) {
+    const id = card.id.replace('vc-', '');
+    const url = document.getElementById('vurl-' + id).value.trim();
+    if (!url) continue;
+    const platform = detectPlatform(url);
+    const manualCap = (document.getElementById('vcap-' + id)?.value || '').trim();
+    const fetched = card.dataset.fetched ? JSON.parse(card.dataset.fetched) : {};
+
+    videos.push({
+      url,
+      platform,
+      manual_caption: manualCap,
+      transcript: fetched.transcript || '',
+      caption: fetched.caption || '',
+      title: fetched.title || ''
+    });
+  }
+
+  if (videos.length === 0) { toast('No valid URLs found', 'err'); return; }
+
+  // UI — loading state
+  const runBtn = document.getElementById('runBtn');
+  runBtn.disabled = true;
+  runBtn.classList.add('loading');
+
+  const progressPanel = document.getElementById('progressPanel');
+  const logLines = document.getElementById('logLines');
+  progressPanel.classList.add('visible');
+  logLines.innerHTML = '';
+
+  document.getElementById('resultsPanel').classList.remove('visible');
+
+  function log(msg, type = 'info') {
+    const icons = { done: '✓', work: '⟳', err: '✗', info: '·' };
+    const line = document.createElement('div');
+    line.className = 'log-line ll-' + type;
+    line.innerHTML = `<span class="ll-icon">${icons[type]}</span><span>${msg}</span>`;
+    logLines.appendChild(line);
+    logLines.scrollTop = logLines.scrollHeight;
+  }
+
+  log('Starting pipeline for ' + videos.length + ' video(s)', 'work');
+
+  // Step 1: Fetch any remaining YouTube transcripts
+  for (let i = 0; i < videos.length; i++) {
+    const v = videos[i];
+    if (v.platform === 'youtube' && !v.transcript) {
+      log(`Fetching YouTube transcript for video ${i+1}...`, 'work');
+      try {
+        const res = await fetch('/api/fetch-transcript', {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ url: v.url, platform: 'youtube', manual_caption: v.manual_caption })
+        });
+        const data = await res.json();
+        if (data.transcript) {
+          v.transcript = data.transcript;
+          v.title = v.title || data.title;
+          log(`Video ${i+1}: transcript fetched (${data.transcript.split(' ').length} words)`, 'done');
+        } else if (data.error) {
+          log(`Video ${i+1}: ${data.error}`, 'err');
+        } else {
+          log(`Video ${i+1}: no transcript available, using manual input`, 'info');
+        }
+      } catch(e) {
+        log(`Video ${i+1}: fetch error — ${e.message}`, 'err');
+      }
+    } else if (v.platform === 'instagram') {
+      if (v.transcript || v.caption || v.manual_caption) {
+        log(`Video ${i+1}: Instagram — using provided caption/content`, 'done');
+      } else {
+        log(`Fetching Instagram caption for video ${i+1}...`, 'work');
+        try {
+          const res = await fetch('/api/fetch-transcript', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ url: v.url, platform: 'instagram', manual_caption: v.manual_caption })
+          });
+          const data = await res.json();
+          if (data.caption) {
+            v.caption = data.caption;
+            v.title = v.title || data.title;
+            log(`Video ${i+1}: Instagram caption fetched`, 'done');
+          } else if (data.error) {
+            log(`Video ${i+1}: ${data.error}`, 'err');
+          }
+        } catch(e) {
+          log(`Video ${i+1}: ${e.message}`, 'err');
+        }
+      }
+    } else if (v.transcript || v.caption || v.manual_caption) {
+      log(`Video ${i+1}: content ready`, 'done');
+    }
+  }
+
+  // Step 2: Check we have something to analyze
+  const hasContent = videos.some(v => v.transcript || v.caption || v.manual_caption);
+  if (!hasContent) {
+    log('No content extracted from any video — aborting', 'err');
+    runBtn.disabled = false; runBtn.classList.remove('loading');
+    toast('No content to analyze. Add captions manually or check URLs.', 'err');
+    return;
+  }
+
+  log('Sending to Claude for analysis...', 'work');
+
+  // Step 3: Analyze
+  try {
+    const res = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ videos, topic, options, anthropic_key: apiKey })
+    });
+    const data = await res.json();
+
+    if (data.error) {
+      log('Analysis failed: ' + data.error, 'err');
+      toast('Analysis failed: ' + data.error, 'err');
+    } else {
+      log(`Analysis complete — ${data.tokens_used} tokens used`, 'done');
+      log('Report saved to outputs/ folder', 'done');
+
+      lastResults = data.markdown;
+      showResults(data);
+      toast('Analysis complete!', 'ok');
+      loadRecentReports();
+    }
+  } catch(e) {
+    log('Request failed: ' + e.message, 'err');
+    toast('Request failed: ' + e.message, 'err');
+  }
+
+  runBtn.disabled = false;
+  runBtn.classList.remove('loading');
+}
+
+function showResults(data) {
+  const panel = document.getElementById('resultsPanel');
+  const content = document.getElementById('resultsContent');
+  const meta = document.getElementById('resultsMeta');
+
+  panel.classList.add('visible');
+  content.innerHTML = renderMd(data.markdown);
+  meta.textContent = `Topic: ${data.topic} · ${data.video_count} videos · ${data.tokens_used} tokens`;
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function copyResults() {
+  if (!lastResults) return;
+  navigator.clipboard.writeText(lastResults).then(() => toast('Copied to clipboard', 'ok'));
+}
+
+function downloadResults() {
+  if (!lastResults) return;
+  const blob = new Blob([lastResults], { type: 'text/markdown' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'insights_' + Date.now() + '.md';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Downloaded', 'ok');
+}
+
+// ── Reports ──
+async function loadReports() {
+  const grid = document.getElementById('reportGrid');
+  grid.innerHTML = '<div style="color:var(--muted); font-size:13px; font-family:\'DM Mono\',monospace;">Loading...</div>';
+  try {
+    const res = await fetch('/api/saved-reports');
+    const reports = await res.json();
+    if (reports.length === 0) {
+      grid.innerHTML = '<div style="color:var(--muted); font-size:13px; font-family:\'DM Mono\',monospace;">No saved reports yet. Run your first analysis!</div>';
+      return;
+    }
+    grid.innerHTML = '';
+    reports.forEach(r => {
+      const parts = r.filename.replace('.md','').split('_');
+      const date = parts[0] ? parts[0].replace(/(\d{4})(\d{2})(\d{2})/,'$1-$2-$3') : '';
+      const name = parts.slice(2).join(' ') || r.filename;
+      const card = document.createElement('div');
+      card.className = 'report-card';
+      card.innerHTML = `<div class="rc-date">${date}</div><div class="rc-name">${decodeURIComponent(name.replace(/_/g,' '))}</div><div class="rc-open">Open report →</div>`;
+      card.onclick = () => window.open(r.path, '_blank');
+      grid.appendChild(card);
+    });
+  } catch(e) {
+    grid.innerHTML = '<div style="color:var(--danger); font-size:12px; font-family:\'DM Mono\',monospace;">Failed to load reports.</div>';
+  }
+}
+
+async function loadRecentReports() {
+  const wrap = document.getElementById('recentReportsList');
+  try {
+    const res = await fetch('/api/saved-reports');
+    const reports = await res.json();
+    const existing = wrap.querySelectorAll('.saved-report-item');
+    existing.forEach(e => e.remove());
+    reports.slice(0, 5).forEach(r => {
+      const label = r.filename.replace('.md','').split('_').slice(2).join(' ').replace(/_/g,' ') || r.filename;
+      const item = document.createElement('div');
+      item.className = 'saved-report-item';
+      item.textContent = label || r.filename;
+      item.title = r.filename;
+      item.onclick = () => window.open(r.path, '_blank');
+      wrap.appendChild(item);
+    });
+  } catch(e) {}
+}
+
+// ── Toast ──
+function toast(msg, type = 'ok') {
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.innerHTML = (type === 'ok' ? '✓' : '✗') + ' ' + msg;
+  wrap.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// ── Init ──
+addVideoCard();
+addVideoCard();
+checkKey();
+loadRecentReports();
+</script>
+</body>
+</html>
